@@ -512,7 +512,11 @@
       }
 
       async function fetchJson(url) {
-        const response = await fetch(url, { headers: { Accept: "application/json" } });
+        const separator = url.includes("?") ? "&" : "?";
+        const response = await fetch(`${url}${separator}_=${Date.now()}`, {
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        });
         if (!response.ok) throw new Error(`Data request failed (${response.status}): ${url}`);
         return response.json();
       }
@@ -1152,7 +1156,15 @@
           document.getElementById("seasonChip").textContent = teams.find(team => team.seasonLabel)?.seasonLabel ?? currentSeasonLabel();
           document.getElementById("seasonEyebrow").textContent = `THE ENGLISH PREMIER LEAGUE · ${currentSeasonLabel()}`;
           const latest = schedules.map(schedule => schedule.timestamp).filter(Boolean).sort().at(-1);
-          document.getElementById("updatedAt").textContent = latest ? new Date(latest).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC" : "Just now";
+          const refreshedAt = latest ? new Date(latest) : new Date();
+          document.getElementById("updatedAt").textContent = refreshedAt.toLocaleString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "UTC",
+            timeZoneName: "short"
+          });
           document.getElementById("feed-status").textContent = "Live season feed";
           renderTable();
           const first = sortedTeams()[0];
@@ -1182,6 +1194,9 @@
       careerDialog.addEventListener("click", event => {
         if (event.target === careerDialog) careerDialog.close();
       });
+      window.setInterval(() => {
+        if (!document.hidden) loadLeague();
+      }, 5 * 60 * 1000);
       loadLeague();
     })();
   </script>
